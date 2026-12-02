@@ -1,0 +1,288 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        :root {
+            --bg-circle: #EBF2FF;
+            --primary-blue: #2E35D3;
+            --dark-navy: #141963;
+            --accent-coral: #FF7A59;
+            --accent-coral-hover: #f06543;
+            --text-muted: #5A6482;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #FFFFFF;
+            color: var(--dark-navy);
+            overflow-x: hidden;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .logo-dot {
+            width: 14px;
+            height: 14px;
+            background: var(--accent-coral);
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        nav {
+            display: flex;
+            gap: 32px;
+            align-items: center;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--dark-navy);
+            font-weight: 600;
+            font-size: 16px;
+            transition: color 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--primary-blue);
+        }
+
+        .btn-admin {
+            background-color: var(--bg-circle);
+            color: var(--primary-blue);
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-weight: 700;
+        }
+
+        .btn-admin:hover {
+            background-color: #dce7ff;
+        }
+
+        .hero {
+            max-width: 1200px;
+            margin: 20px auto 60px;
+            padding: 20px 32px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 48px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: var(--bg-circle);
+            color: var(--primary-blue);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: 46px;
+            line-height: 1.15;
+            font-weight: 800;
+            margin-bottom: 20px;
+            color: var(--dark-navy);
+        }
+
+        .hero h1 span {
+            color: var(--primary-blue);
+        }
+
+        .hero p {
+            font-size: 18px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            margin-bottom: 36px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-coral);
+            color: #FFFFFF;
+            padding: 16px 32px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 10px 20px rgba(255, 122, 89, 0.25);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-coral-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--primary-blue);
+            color: #FFFFFF;
+            padding: 16px 32px;
+            border-radius: 14px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 10px 20px rgba(46, 53, 211, 0.2);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.92;
+            transform: translateY(-2px);
+        }
+
+        .hero-visual {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hero-visual img {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            border-radius: 24px;
+        }
+
+        .cards {
+            max-width: 1200px;
+            margin: 0 auto 80px;
+            padding: 0 32px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 28px;
+        }
+
+        .card {
+            background: var(--bg-circle);
+            border-radius: 24px;
+            padding: 36px;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 18px;
+        }
+
+        .icon-blue {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .icon-coral {
+            background: var(--accent-coral);
+            color: white;
+        }
+
+        .card h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: var(--dark-navy);
+        }
+
+        .card p {
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 900px) {
+            .hero, .cards {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="/" class="logo">
+            <span class="logo-dot"></span> OfficeFlow
+        </a>
+        <nav>
+            <a href="#employees">Сотрудники</a>
+            <a href="#workplaces">Рабочие места</a>
+            <a href="/admin/" class="btn-admin">Панель управления</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <span class="hero-badge">Система организации офиса</span>
+                <h1>Синхронизируйте <span>команду</span> и рабочие места</h1>
+                <p>Удобный учёт сотрудников, распределение столов и настройка слаженной работы всех отделов в едином пространстве.</p>
+                <div class="actions">
+                    <a href="/admin/" class="btn-primary">Сотрудники</a>
+                    <a href="/admin/" class="btn-secondary">Рабочие места</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <img src="{% static 'images/hero.png' %}" alt="Командная работа">
+            </div>
+        </section>
+
+        <section class="cards">
+            <div class="card" id="employees">
+                <div class="card-icon icon-coral">👥</div>
+                <h3>Сотрудники (Employees)</h3>
+                <p>Карточки специалистов, должности, отделы и история закрепления за офисными зонами.</p>
+            </div>
+            <div class="card" id="workplaces">
+                <div class="card-icon icon-blue">⚙️</div>
+                <h3>Рабочие места (Workplaces)</h3>
+                <p>Инвентаризация столов, номеров кабинетов, оборудования и контроль свободных мест.</p>
+            </div>
+        </section>
+    </main>
+
+</body>
+</html>
