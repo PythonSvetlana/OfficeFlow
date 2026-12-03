@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ employee.user.first_name }} {{ employee.user.last_name }} | OfficeFlow{% endblock %}
+
+{% block content %}
+<section class="section-wrap" style="margin-top: 24px;">
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'employees:employee_list' %}" style="color: var(--primary-blue); text-decoration: none; font-weight: 700;">← Назад к списку сотрудников</a>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-header">
+            <div>
+                <h1>{{ employee.user.first_name }} {{ employee.user.last_name }}</h1>
+                {% if employee.workplace %}
+                    <p style="color: var(--text-muted); margin-top: 6px; font-weight: 600;">
+                        Рабочее место: №{{ employee.workplace.number }} (Кабинет {{ employee.workplace.room }})
+                    </p>
+                {% endif %}
+            </div>
+            <span class="gender-badge">Пол: {{ employee.get_gender_display }}</span>
+        </div>
+
+        {% if employee.description %}
+            <div class="detail-block">
+                <h2>О сотруднике</h2>
+                <div style="color: var(--dark-navy); line-height: 1.6;">{{ employee.description|safe }}</div>
+            </div>
+        {% endif %}
+
+        <div class="detail-block">
+            <h2>Навыки и уровень освоения</h2>
+            {% for emp_skill in employee.employeeskill_set.all %}
+                <div class="skill-row">
+                    <span>{{ emp_skill.skill.name }}</span>
+                    <span class="skill-level">{{ emp_skill.level }} / 10</span>
+                </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">Навыки не указаны.</p>
+            {% endfor %}
+        </div>
+
+        {% if employee.images.all %}
+            <div class="detail-block" style="margin-bottom: 0;">
+                <h2>Галерея фотографий</h2>
+                <div class="gallery">
+                    {% for img in employee.images.all %}
+                        <img src="{{ img.image.url }}" alt="Фото сотрудника {{ forloop.counter }}">
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

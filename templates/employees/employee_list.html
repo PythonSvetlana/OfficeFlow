@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Список сотрудников | OfficeFlow{% endblock %}
+
+{% block content %}
+<section class="section-wrap" style="margin-top: 24px;">
+    <h1 class="section-title">Список сотрудников</h1>
+    <div class="cards">
+        {% for emp in employees %}
+            <a href="{% url 'employees:employee_detail' emp.pk %}" class="card">
+                <div class="card-icon">👤</div>
+                <h3>{{ emp.user.first_name }} {{ emp.user.last_name }}</h3>
+                <div class="skills-list">
+                    {% for skill in emp.skills.all %}
+                        <span class="skill-tag">{{ skill.name }}</span>
+                    {% empty %}
+                        <span class="skill-tag">Навыки не указаны</span>
+                    {% endfor %}
+                </div>
+            </a>
+        {% empty %}
+            <p style="color: var(--text-muted);">Сотрудники пока не добавлены.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
