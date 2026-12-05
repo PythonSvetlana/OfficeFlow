@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ employee.user.first_name }} {{ employee.user.last_name }} | OfficeFlow{% endblock %}
+
+{% block content %}
+<section class="section-wrap" style="margin-top: 24px;">
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'employees:employee_list' %}" style="color: var(--primary-blue); text-decoration: none; font-weight: 700;">← Назад к списку сотрудников</a>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-header">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                {% if main_image %}
+                    <img src="{{ main_image.image.url }}" alt="{{ employee.user.first_name }} {{ employee.user.last_name }}" style="width: 110px; height: 110px; object-fit: cover; border-radius: 16px; flex-shrink: 0;">
+                {% endif %}
+                <div>
+                    <h1>{{ employee.user.first_name }} {{ employee.user.last_name }}</h1>
+                    {% if employee.workplace %}
+                        <p style="color: var(--text-muted); margin-top: 6px; font-weight: 600;">
+                            Стол №{{ employee.workplace.desk_number }} (Место №{{ employee.workplace.number }}, Кабинет {{ employee.workplace.room }})
+                        </p>
+                    {% else %}
+                        <p style="color: var(--text-muted); margin-top: 6px; font-weight: 600;">
+                            Стол: не назначен
+                        </p>
+                    {% endif %}
+                    <p style="color: var(--text-muted); margin-top: 4px; font-weight: 600;">
+                        Стаж работы: {{ employee.work_experience_days }} дн.
+                    </p>
+                </div>
+            </div>
+            <span class="gender-badge">Пол: {{ employee.get_gender_display }}</span>
+        </div>
+
+        {% if employee.description %}
+            <div class="detail-block">
+                <h2>О сотруднике</h2>
+                <div style="color: var(--dark-navy); line-height: 1.6;">{{ employee.description|safe }}</div>
+            </div>
+        {% endif %}
+
+        <div class="detail-block">
+            <h2>Навыки и уровень освоения</h2>
+            {% for emp_skill in employee.employeeskill_set.all %}
+                <div class="skill-row">
+                    <span>{{ emp_skill.skill.name }}</span>
+                    <span class="skill-level">{{ emp_skill.level }} / 10</span>
+                </div>
+            {% empty %}
+                <p style="color: var(--text-muted);">Навыки не указаны.</p>
+            {% endfor %}
+        </div>
+
+        {% if gallery_images %}
+            <div class="detail-block" style="margin-bottom: 0;">
+                <h2>Галерея фотографий</h2>
+                <div class="gallery">
+                    {% for img in gallery_images %}
+                        <img src="{{ img.image.url }}" alt="Фото сотрудника {{ forloop.counter }}">
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

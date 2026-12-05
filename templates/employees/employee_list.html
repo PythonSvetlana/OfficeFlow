@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Список сотрудников | OfficeFlow{% endblock %}
+
+{% block content %}
+<section class="section-wrap" style="margin-top: 24px;">
+    <h1 class="section-title">Список сотрудников</h1>
+    <div class="cards">
+        {% for emp in employees %}
+            <a href="{% url 'employees:employee_detail' emp.pk %}" class="card">
+                <div class="card-icon" style="overflow: hidden;">
+                    {% if emp.main_image %}
+                        <img src="{{ emp.main_image.image.url }}" alt="{{ emp.user.first_name }} {{ emp.user.last_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">
+                    {% else %}
+                        👤
+                    {% endif %}
+                </div>
+                <h3>{{ emp.user.first_name }} {{ emp.user.last_name }}</h3>
+                <p style="color: var(--text-muted); font-size: 14px; margin: 4px 0 12px;">
+                    Стаж: {{ emp.work_experience_days }} дн.
+                </p>
+                <div class="skills-list">
+                    {% for skill in emp.skills.all %}
+                        <span class="skill-tag">{{ skill.name }}</span>
+                    {% empty %}
+                        <span class="skill-tag">Навыки не указаны</span>
+                    {% endfor %}
+                </div>
+            </a>
+        {% empty %}
+            <p style="color: var(--text-muted);">Сотрудники пока не добавлены.</p>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div style="display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 32px;">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}" class="btn-secondary">← Назад</a>
+            {% endif %}
+
+            <span style="color: var(--text-muted); font-weight: 600;">
+                Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" class="btn-secondary">Вперёд →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
