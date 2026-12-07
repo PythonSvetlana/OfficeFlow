@@ -2,12 +2,13 @@ import shutil
 import tempfile
 from datetime import timedelta
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from workplaces.models import Workplace
 
@@ -49,7 +50,6 @@ class OfficeFlowTests(TestCase):
         today = timezone.localdate()
         self.employees = []
 
-        # Создание 12 сотрудников для проверки главной (4) и пагинации (10)
         for i in range(12):
             user = User.objects.create_user(
                 username=f"emp_{i}",
@@ -68,7 +68,6 @@ class OfficeFlowTests(TestCase):
             )
             self.employees.append(emp)
 
-        # Последний принятый сотрудник получает 3 фотографии в галерею
         self.target_employee = self.employees[-1]
         for order in range(3):
             img_file = SimpleUploadedFile(
@@ -100,16 +99,13 @@ class OfficeFlowTests(TestCase):
             kwargs={"pk": self.target_employee.pk},
         )
 
-        # Анонимный пользователь перенаправляется на страницу входа
         anon_response = self.client.get(detail_url)
         self.assertEqual(anon_response.status_code, 302)
         self.assertIn("login", anon_response.url)
 
-        # Авторизованный пользователь получает код 200
         auth_response = self.auth_client.get(detail_url)
         self.assertEqual(auth_response.status_code, 200)
 
-        # Несуществующий сотрудник возвращает 404 для авторизованного
         not_found_url = reverse(
             "employees:employee_detail",
             kwargs={"pk": 99999},
@@ -121,9 +117,6 @@ class OfficeFlowTests(TestCase):
         """На главной передаётся общее число (12) и 4 последних сотрудника."""
         response = self.client.get(reverse("employees:index"))
         self.assertEqual(response.status_code, 200)
-        self.assertIn("total_employees", response.context)
-        self.assertIn("employees", response.context)
-
         self.assertEqual(response.context["total_employees"], 12)
         latest_employees = list(response.context["employees"])
         self.assertEqual(len(latest_employees), 4)
@@ -174,14 +167,12 @@ class OfficeFlowTests(TestCase):
         another_dev_emp = self.employees[2]
         neutral_emp = self.employees[3]
 
-        # 1. Сажаем тестировщика за стол №10
         qa_emp.workplace = desk_10
         qa_emp.save()
         EmployeeSkill.objects.create(
             employee=qa_emp, skill=self.qa_skill, level=8
         )
 
-        # 2. Пытаемся посадить разработчика за соседний стол №11
         EmployeeSkill.objects.create(
             employee=dev_emp, skill=self.dev_skill, level=9
         )
@@ -189,14 +180,12 @@ class OfficeFlowTests(TestCase):
         with self.assertRaises(ValidationError):
             dev_emp.save()
 
-        # 3. Убираем QA со стола №10 и сажаем разработчика за стол №11
         qa_emp.workplace = None
         qa_emp.save()
 
         dev_emp.workplace = desk_11
         dev_emp.save()
 
-        # 4. Сажаем сотрудника за стол №12 и пытаемся дать ему навык QA
         neutral_emp.workplace = desk_12
         neutral_emp.save()
         with self.assertRaises(ValidationError):
@@ -204,7 +193,6 @@ class OfficeFlowTests(TestCase):
                 employee=neutral_emp, skill=self.qa_skill, level=7
             )
 
-        # 5. Проверяем, что два разработчика МОГУТ сидеть рядом (№11 и №12)
         neutral_emp.workplace = None
         neutral_emp.save()
 
@@ -214,3 +202,157 @@ class OfficeFlowTests(TestCase):
         another_dev_emp.workplace = desk_12
         another_dev_emp.save()
         self.assertEqual(another_dev_emp.workplace, desk_12)
+
+
+class EmployeeAPITests(TestCase):
+    """Тесты REST API, JWT-авторизации, фильтрации и ролевой модели."""
+
+    def setUp(self):
+        self.api_client = APIClient()
+
+        self.caretaker_group, _ = Group.objects.get_or_create(
+            name="Смотритель"
+        )
+        self.admin_group, _ = Group.objects.get_or_create(
+            name="Администратор"
+        )
+
+        self.visitor_user = User.objects.create_user(
+            username="visitor_api", password="password123"
+        )
+        self.caretaker_user = User.objects.create_user(
+            username="caretaker_api", password="password123"
+        )
+        self.caretaker_user.groups.add(self.caretaker_group)
+
+        self.admin_user = User.objects.create_user(
+            username="admin_api", password="password123"
+        )
+        self.admin_user.groups.add(self.admin_group)
+
+        self.python_skill = Skill.objects.create(name="Python")
+        self.qa_skill = Skill.objects.create(name="QA")
+
+        self.desk_1 = Workplace.objects.create(
+            room="201", number=1, desk_number=1
+        )
+        self.desk_2 = Workplace.objects.create(
+            room="201", number=2, desk_number=2
+        )
+        self.desk_5 = Workplace.objects.create(
+            room="201", number=5, desk_number=5
+        )
+
+        today = timezone.localdate()
+        emp_user = User.objects.create_user(
+            username="dev_1",
+            password="password123",
+            first_name="Олег",
+            last_name="Сидоров",
+        )
+        self.employee = Employee.objects.create(
+            user=emp_user,
+            gender=Employee.Gender.MALE,
+            hire_date=today - timedelta(days=40),
+            workplace=self.desk_1,
+        )
+        EmployeeSkill.objects.create(
+            employee=self.employee, skill=self.python_skill, level=9
+        )
+
+    def _get_jwt_client(self, username, password="password123"):
+        token_url = reverse("employees:token_obtain_pair")
+        response = self.api_client.post(
+            token_url,
+            {"username": username, "password": password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        access_token = response.data["access"]
+
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {access_token}")
+        return client
+
+    def test_api_list_and_filters(self):
+        """Список API доступен всем, фильтрация по навыку и стажу работает."""
+        list_url = reverse("employees:api-employee-list")
+
+        # Анонимный запрос к списку
+        response = self.api_client.get(list_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+
+        # Фильтрация по навыку и стажу >= 30 дней
+        filtered = self.api_client.get(
+            f"{list_url}?skill=Python&experience=30"
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.data["count"], 1)
+
+        # Фильтрация по стажу >= 100 дней (не должен найтись)
+        empty = self.api_client.get(f"{list_url}?experience=100")
+        self.assertEqual(empty.status_code, 200)
+        self.assertEqual(empty.data["count"], 0)
+
+    def test_api_role_permissions_and_move_workplace(self):
+        """Проверка прав Посетителя, Смотрителя и Администратора через JWT."""
+        list_url = reverse("employees:api-employee-list")
+        detail_url = reverse(
+            "employees:api-employee-detail",
+            kwargs={"pk": self.employee.pk},
+        )
+        move_url = reverse(
+            "employees:api-employee-move-workplace",
+            kwargs={"pk": self.employee.pk},
+        )
+
+        # 1. Аноним не может открыть детальную карточку API
+        self.assertEqual(self.api_client.get(detail_url).status_code, 401)
+
+        # 2. Посетитель (авторизован без спец. групп) может смотреть профиль,
+        # но не может перемещать сотрудника между столами
+        visitor_client = self._get_jwt_client("visitor_api")
+        self.assertEqual(visitor_client.get(detail_url).status_code, 200)
+        self.assertEqual(
+            visitor_client.patch(
+                move_url, {"workplace": self.desk_5.pk}, format="json"
+            ).status_code,
+            403,
+        )
+
+        # 3. Смотритель может переместить сотрудника на свободный стол №5,
+        # но не может создать или удалить сотрудника
+        caretaker_client = self._get_jwt_client("caretaker_api")
+        move_resp = caretaker_client.patch(
+            move_url, {"workplace": self.desk_5.pk}, format="json"
+        )
+        self.assertEqual(move_resp.status_code, 200)
+        self.employee.refresh_from_db()
+        self.assertEqual(self.employee.workplace, self.desk_5)
+
+        self.assertEqual(
+            caretaker_client.delete(detail_url).status_code, 403
+        )
+
+        # 4. Администратор может создать нового сотрудника и удалить его
+        admin_client = self._get_jwt_client("admin_api")
+        create_resp = admin_client.post(
+            list_url,
+            {
+                "username": "created_by_admin",
+                "password": "password123",
+                "first_name": "Анна",
+                "last_name": "Иванова",
+                "gender": "F",
+                "skills": [{"skill_id": self.qa_skill.pk, "level": 7}],
+            },
+            format="json",
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        new_emp_id = create_resp.data["id"]
+
+        new_detail_url = reverse(
+            "employees:api-employee-detail", kwargs={"pk": new_emp_id}
+        )
+        self.assertEqual(admin_client.delete(new_detail_url).status_code, 204)
