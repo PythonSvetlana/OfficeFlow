@@ -1,0 +1,48 @@
+name: officeflow
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: officeflow_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-officeflow}
+      POSTGRES_USER: ${POSTGRES_USER:-officeflow_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-officeflow_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-officeflow_user} -d ${POSTGRES_DB:-officeflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: officeflow_web
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py init_roles &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+      - media_volume:/app/media
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: ${DEBUG:-True}
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-docker-secret-key}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      POSTGRES_DB: ${POSTGRES_DB:-officeflow}
+      POSTGRES_USER: ${POSTGRES_USER:-officeflow_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-officeflow_pass}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  media_volume:

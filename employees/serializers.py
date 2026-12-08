@@ -252,6 +252,9 @@ class EmployeeCreateUpdateSerializer(serializers.ModelSerializer):
         instance.save()
         return instance
 
+    def to_representation(self, instance):
+        return EmployeeDetailSerializer(instance, context=self.context).data
+
 
 class EmployeeMoveWorkplaceSerializer(serializers.ModelSerializer):
     """Сериализатор для перемещения сотрудника между столами (роль Смотритель)."""
