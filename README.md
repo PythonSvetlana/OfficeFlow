@@ -71,7 +71,7 @@
 * **Frontend**: HTML5, CSS3 (Grid / Flexbox), Vanilla JS
 * **Документация API**: OpenAPI 3 / Swagger UI / ReDoc (`drf-spectacular`)
 * **Аутентификация и безопасность**: JWT (`djangorestframework-simplejwt`), CORS (`django-cors-headers`)
-* **База данных**: PostgreSQL 16 (в Docker) / SQLite3 (локально
+* **База данных**: PostgreSQL 16 (в Docker) / SQLite3 (локально)
 * **Контейнеризация**: Docker, Docker Compose
 * **Редактор текста:** `django-ckeditor`
 * **Работа с изображениями:** `Pillow`
