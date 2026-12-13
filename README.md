@@ -87,8 +87,8 @@ office_flow/
 
 ### 1. Клонируйте репозиторий и перейдите в папку проекта
 ```bash
-git clone <URL_вашего_репозитория>
-cd office_project
+git clone https://github.com/PythonSvetlana/OfficeFlow
+cd OfficeFlow
 ```
 
 ### 2. Создайте и активируйте виртуальное окружение
